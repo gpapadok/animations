@@ -1,6 +1,8 @@
-from turtle import shapesize
+import sys
+
 import numpy as np
 import pygame
+from PIL import Image
 
 SIZE = (640, 384)
 N_BALLS = 6
@@ -23,8 +25,10 @@ class Metaball:
         self.ypos = self.ypos + self.yspeed * DT
         if self.xpos <= 0 or self.xpos >= SIZE[0]:
             self.xspeed = -self.xspeed
+            self.xpos = min(max(self.xpos, 0), SIZE[0])
         if self.ypos <= 0 or self.ypos >= SIZE[1]:
             self.yspeed = -self.yspeed
+            self.ypos = min(max(self.ypos, 0), SIZE[1])
 
 class Isosurface:
     def __init__(self, size, n_balls):
@@ -37,7 +41,8 @@ class Isosurface:
         intensity = np.zeros_like(self.xx)
         for b in self.balls:
             d = np.sqrt((self.xx - b.xpos) ** 2 + (self.yy - b.ypos) ** 2)
-            intensity = intensity + b.radius / d
+            # clamp d to avoid division by zero at a ball's center
+            intensity = intensity + b.radius / np.maximum(d, 1e-6)
         surf = np.stack(
                 [intensity*RGB[0], intensity*RGB[1], intensity*RGB[2]], axis=2
             ).clip(0, 1)
@@ -56,6 +61,10 @@ isosurf = Isosurface(SIZE, N_BALLS)
 pixels = isosurf.get_pixels()
 pygame.surfarray.blit_array(screen, pixels)
 pygame.display.flip()
+out = sys.argv[1] if len(sys.argv) > 1 else None  # e.g. metaballs.webp = record
+if out:
+    DT /= 2  # half the step at 50 fps: same speed, smoother
+frames = []
 done = False
 while not done:
     for event in pygame.event.get():
@@ -65,5 +74,13 @@ while not done:
     pixels = isosurf.update()
     pygame.surfarray.blit_array(screen, pixels)
     pygame.display.flip()
+    if out:
+        frames.append(Image.fromarray(pixels.swapaxes(0, 1)))
+        done = done or len(frames) == 500
 
 pygame.quit()
+
+if out:
+    # every frame a keyframe, otherwise lossy WebP drops the small movements
+    frames[0].save(out, save_all=True, append_images=frames[1:],
+                   duration=20, loop=0, quality=90, kmin=1, kmax=1)

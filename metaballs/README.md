@@ -1,2 +1,2 @@
 ## Metaballs
-![](metaballs.gif)
+![](metaballs.webp)

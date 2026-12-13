@@ -17,6 +17,9 @@ w_c = 2
 # fm sensitivity
 k_f = 2
 
+# pm sensitivity
+k_p = 1
+
 color = '#54626F'
 
 t = np.linspace(0, n_t * 2*np.pi, num=n_t*100)
@@ -26,7 +29,7 @@ m = A_m * np.cos(w_m * t + phi)
 c = A_c * np.cos(w_c * t)
 am = (1 + m / A_c) * c
 fm = A_c * np.cos(w_c * t + k_f * A_m / w_m * np.sin(w_m * t))
-pm = A_c * np.cos(w_c * t + m)
+pm = A_c * np.cos(w_c * t + k_p * m)
 
 fig, ax = plt.subplots(4,1)
 
@@ -58,7 +61,7 @@ def update(t_step):
     c = A_c * np.cos(w_c * (t + t_step))
     am = (1 + m / A_c) * c
     fm = A_c * np.cos(w_c * (t + t_step) + k_f * A_m / w_m * np.sin(w_m * (t + t_step)))
-    pm = A_c * np.cos(w_c * (t + t_step) + m)
+    pm = A_c * np.cos(w_c * (t + t_step) + k_p * m)
 
     line_m.set_ydata(m)
     line_am.set_ydata(am)

@@ -6,8 +6,8 @@ import numpy as np
 # np.random.seed(9999)
 pivot_col = '#E30022' # red
 curr_col = '#006B3C' # green
-part_col = '#2A52BE' # gray
-other_col = '#91A3B0' # blue
+part_col = '#2A52BE' # blue
+other_col = '#91A3B0' # gray
 
 
 class quicksort_gen:
@@ -37,7 +37,7 @@ class quicksort_gen:
 
     def __iter__(self):
         if len(self.arr) <= 1:
-            return self.arr 
+            return
 
         if self.lo < self.hi:
             # random pivot
@@ -62,10 +62,12 @@ class quicksort_gen:
 
 
 # initialize array
+RANDOM_PIVOT = False
+
 y = np.random.randint(100, size=20)
 x = list(range(len(y)))
 
-qsort = quicksort_gen(y)
+qsort = quicksort_gen(y.copy(), random_pivot=RANDOM_PIVOT)
 qsort_iter = iter(qsort)
 
 

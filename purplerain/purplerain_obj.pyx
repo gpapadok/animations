@@ -2,39 +2,46 @@ import numpy as np
 import pygame
 
 DT = .15
-SIZE = (1024, 640)
-SIZE = [dim * 2/3 for dim in SIZE]
+SPAWN_RATE = 1.6  # average number of new drops per frame
+SIZE = (1024 * 2 // 3, 640 * 2 // 3)
 
 class PurpleDrop(object):
     purple = 0x800080
     min_length = 10
     max_length = 30
+    min_speed = 4
+    max_speed = 10
 
     def __init__(self, rng):
         self.xpos = rng.uniform(0, SIZE[0])
         self.len = rng.uniform(self.min_length, self.max_length)
         self.ypos = -self.len
         self.thick = int(
-            (self.len - self.min_length) * 4 / (self.max_length - 10) + 1
+            (self.len - self.min_length) * 4 / (self.max_length - self.min_length) + 1
         )
         self.gravity = \
             (self.len - self.min_length) * 15 / (self.max_length + 10) + 1
-        self.time = 0
+        # longer (closer) drops start faster
+        self.speed = self.min_speed + (
+            (self.len - self.min_length) / (self.max_length - self.min_length)
+            * (self.max_speed - self.min_speed)
+        )
 
     def render(self, screen):
         pygame.draw.line(
-            screen, 
-            self.purple, 
-            [self.xpos, self.ypos], 
-            [self.xpos, self.ypos+self.len], 
+            screen,
+            self.purple,
+            [self.xpos, self.ypos],
+            [self.xpos, self.ypos+self.len],
             self.thick
         )
         return self
 
     def fall(self, screen):
-        self.ypos += self.gravity * (self.time + DT) ** 2
+        self.speed += self.gravity * DT ** 2
+        self.ypos += self.speed
         self.render(screen)
-        
+
 class PurpleRain(object):
     def __init__(self, screen):
         self.display = screen
@@ -46,5 +53,5 @@ class PurpleRain(object):
             self.drops[i].fall(self.display)
             if self.drops[i].ypos > SIZE[1]:
                 del self.drops[i]
-        if self.rng.random() > .95: 
+        for _ in range(self.rng.poisson(SPAWN_RATE)):
             self.drops.append(PurpleDrop(self.rng).render(self.display))
